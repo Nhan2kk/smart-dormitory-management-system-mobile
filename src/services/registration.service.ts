@@ -25,20 +25,22 @@ export class RegistrationService {
     );
   }
 
-  buildings(): Promise<BuildingDto[]> {
+  /** Tòa cho sinh viên chọn; có campaignId thì giới tính tòa theo kỳ lưu trú của đợt. */
+  buildings(campaignId?: string | null): Promise<BuildingDto[]> {
     return this.allPages((page) =>
       this.request<PageResponse<BuildingDto>>(
         "/student/facilities/buildings/searchRequest",
-        { body: { page, size: 100, status: "active" } },
+        { body: { page, size: 100, status: "active", campaignId: campaignId ?? undefined } },
       ),
     );
   }
 
-  floors(buildingId: string): Promise<FloorDto[]> {
+  /** Tầng của tòa; có campaignId thì giới tính tầng theo kỳ lưu trú của đợt. */
+  floors(buildingId: string, campaignId?: string | null): Promise<FloorDto[]> {
     return this.allPages((page) =>
       this.request<PageResponse<FloorDto>>(
         "/student/facilities/floors/searchRequest",
-        { body: { page, size: 100, buildingId } },
+        { body: { page, size: 100, buildingId, campaignId: campaignId ?? undefined } },
       ),
     );
   }

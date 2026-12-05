@@ -533,7 +533,8 @@ function Wizard({
   useEffect(() => {
     let alive = true;
     api
-      .buildings()
+      // Giới tính tòa/tầng theo kỳ của đợt (kỳ sau có thể phân khu khác kỳ hiện tại).
+      .buildings(campaign.id)
       .then(
         (items) =>
           alive &&
@@ -559,12 +560,12 @@ function Wizard({
   const loadFloors = useCallback(
     async (id: string) => {
       const [floorItems, roomItems] = await Promise.all([
-        api.floors(id),
+        api.floors(id, campaign.id),
         api.rooms(id),
       ]);
       return groupFloors(floorItems, roomItems);
     },
-    [api],
+    [api, campaign.id],
   );
 
   useEffect(() => {
