@@ -1,14 +1,16 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Text, View } from "react-native";
 import { errorMessage } from "../../shared/api";
 import { Formatter } from "../../shared/format";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import { makeStyles, radius, spacing, useTheme } from "../../shared/theme";
-import { AppHeader, Button, Callout, Card, ChipGroup, CircleButton, EmptyState, GroupLabel, IconBadge, Screen, useToast } from "../../shared/ui";
+import { AppHeader, Card, ChipGroup, CircleButton, EmptyState, GroupLabel, IconBadge, Screen, useToast, LoadErrorCard } from "../../shared/ui";
 import { AppNotification } from "../../models/notification.model";
 import { notificationKindMeta } from "./notificationMeta";
 import { useNotifications } from "./NotificationsProvider";
+import { PushPromptCard } from "./PushPromptCard";
+import { usePushNotifications } from "./usePushNotifications";
 
 type Filter = "all" | "unread" | "important" | "announcement";
 
@@ -20,6 +22,8 @@ export function NotificationsScreen() {
   const { colors } = useTheme();
   const { items, unreadCount, error, reload, markRead, markAllRead } = useNotifications();
   const [filter, setFilter] = useState<Filter>("all");
+  const push = usePushNotifications();
+  const [pushDismissed, setPushDismissed] = useState(false);
   const all = items ?? [];
   const filtered = all.filter((item) =>
     filter === "unread" ? !item.read : filter === "important" ? item.priority !== "NORMAL" : filter === "announcement" ? item.source === "ANNOUNCEMENT" : true,
@@ -51,23 +55,27 @@ export function NotificationsScreen() {
         value={filter}
         onChange={setFilter}
         options={[
-          { value: "all", label: t("notifications.all") },
-          { value: "unread", label: t("notifications.unreadFilter"), count: unreadCount },
-          { value: "important", label: t("notifications.important") },
-          { value: "announcement", label: t("notifications.fromManagement") },
+          { value: "all", label: t("notifications.all"), icon: "notifications-outline", count: items ? all.length : undefined },
+          { value: "unread", label: t("notifications.unreadFilter"), icon: "mail-unread-outline", count: unreadCount },
+          { value: "important", label: t("notifications.important"), icon: "star-outline" },
+          { value: "announcement", label: t("notifications.fromManagement"), icon: "business-outline" },
         ]}
       />
-      {error && (
+      {/* Bản web chưa bật thông báo đẩy: mời bật ngay tại đây để không phải vào tab Cá nhân. */}
+      {Platform.OS === "web" && !push.enabled && !pushDismissed && (
         <View style={{ marginTop: spacing.lg }}>
-          <Callout tone="danger" icon="cloud-offline-outline" action={<Button label={t("common.retry")} size="md" variant="secondary" onPress={reload} />}>
-            {error}
-          </Callout>
+          <PushPromptCard onEnable={() => push.setEnabled(true)} onDismiss={() => setPushDismissed(true)} />
         </View>
       )}
-      {items === null && !error ? (
+      {error && (
+        <View style={{ marginTop: spacing.lg }}>
+          <LoadErrorCard message={error} onRetry={reload} />
+        </View>
+      )}
+      {items === null && error ? null : items === null ? (
         <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} />
       ) : filtered.length === 0 ? (
-        <EmptyState icon="notifications-off-outline" title={t("notifications.emptyTitle")} description={t("notifications.emptyBody")} />
+        <EmptyState art="search" icon="notifications-off-outline" title={t("notifications.emptyTitle")} description={t("notifications.emptyBody")} />
       ) : (
         <>
           {recent.length > 0 && <Group title={t("notifications.recent")} items={recent} onOpen={markRead} />}

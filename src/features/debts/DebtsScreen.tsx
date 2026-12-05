@@ -6,7 +6,7 @@ import { Formatter } from "../../shared/format";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import { makeStyles, radius, spacing, useTheme } from "../../shared/theme";
 import type { Tone } from "../../shared/theme";
-import { AppHeader, BottomSheet, Button, Callout, Card, EmptyState, Gradient, IconBadge, IconName, InfoRow, Screen, SegmentedControl, StatusBadge, Touchable } from "../../shared/ui";
+import { AppHeader, BottomSheet, Button, Callout, Card, EmptyState, Gradient, IconBadge, IconName, InfoRow, Screen, SegmentedControl, StatusBadge, Touchable, LoadErrorCard } from "../../shared/ui";
 import { BillStatus, BillType, ChargeType, DebtSource, DebtStatus } from "../../enums/debt.enum";
 import type { BillResponse, Debt, StudentDebt } from "../../models/debt.model";
 import { DebtLedger } from "./DebtLedger";
@@ -51,9 +51,7 @@ export function DebtsScreen() {
     <Screen header={<AppHeader title={t("debts.title")} subtitle={ledger ? t("debts.unpaidCount", { count: ledger.unpaid().length }) : undefined} />}>
       {error && (
         <View style={{ marginBottom: spacing.lg }}>
-          <Callout tone="danger" icon="cloud-offline-outline" title={t("debts.loadError")} action={<Button label={t("common.retry")} size="md" variant="secondary" onPress={reload} />}>
-            {error}
-          </Callout>
+          <LoadErrorCard message={error} onRetry={reload} />
         </View>
       )}
       {loading ? <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} /> : ledger ? <DebtsContent ledger={ledger} /> : null}
@@ -152,7 +150,7 @@ function DebtsContent({ ledger }: { ledger: DebtLedger }) {
 
       {tab === "bills" &&
         (ledger.bills.length === 0 ? (
-          <EmptyState icon="receipt-outline" title={t("debts.noBills")} />
+          <EmptyState art="search" icon="receipt-outline" title={t("debts.noBills")} />
         ) : (
           <View style={{ gap: spacing.md }}>
             {ledger.bills.map((bill) => (
@@ -178,7 +176,7 @@ function DebtsContent({ ledger }: { ledger: DebtLedger }) {
 
       {tab === "history" &&
         (paid.length === 0 ? (
-          <EmptyState icon="receipt-outline" title={t("debts.empty")} />
+          <EmptyState art="search" icon="receipt-outline" title={t("debts.empty")} />
         ) : (
           <Card style={{ paddingVertical: spacing.xs }}>
             {paid.map((item, index, list) => (

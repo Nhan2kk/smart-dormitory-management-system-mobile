@@ -14,6 +14,7 @@ import {
   BottomSheet,
   Button,
   Callout,
+  LoadErrorCard,
   Card,
   EmptyState,
   FooterBar,
@@ -338,21 +339,10 @@ function Overview({
       <View style={styles.body}>
         {loadError && (
           <View style={{ marginTop: spacing.xl }}>
-            <Callout
-              tone="danger"
-              icon="cloud-offline-outline"
-              title={t("registration.loadFailed")}
-              action={
-                <Button
-                  label={t("common.retry")}
-                  size="md"
-                  variant="secondary"
-                  onPress={onRetry}
-                />
-              }
-            >
-              {loadError}
-            </Callout>
+            <LoadErrorCard
+              message={loadError}
+              onRetry={onRetry}
+            />
           </View>
         )}
         {debt && (
@@ -738,6 +728,7 @@ function Wizard({
             />
           ) : !visibleBuildings?.length ? (
             <EmptyState
+              art="search"
               icon="business-outline"
               title={t("registration.noBuildings")}
             />
@@ -917,7 +908,7 @@ function Wizard({
             {t("registration.chooseRoom", { floor: floorTitle(floor) })}
           </Text>
           {visibleRooms.length === 0 ? (
-            <EmptyState icon="grid-outline" title={t("registration.noRooms")} />
+            <EmptyState art="search" icon="grid-outline" title={t("registration.noRooms")} />
           ) : (
             <View style={{ gap: spacing.sm }}>
               {visibleRooms.map((item) => {
@@ -989,7 +980,7 @@ function Wizard({
             {t("registration.chooseBed", { room: room.code })}
           </Text>
           {room.beds.length === 0 ? (
-            <EmptyState icon="bed-outline" title={t("registration.noBeds")} />
+            <EmptyState art="search" icon="bed-outline" title={t("registration.noBeds")} />
           ) : (
             <BedMap beds={room.beds} value={bedId} onChange={selectBed} />
           )}
@@ -1028,7 +1019,7 @@ function Wizard({
               <InfoRow label={t("residency.price")} value={`${Formatter.currency(preview.monthlyPrice)}${t("common.perMonth")}`} />
               <InfoRow label={t("registration.term.how")} value={preview.explanation} />
               <InfoRow label={t("registration.totalPay")} value={Formatter.currency(preview.totalAmount)} strong divider={false} />
-            </Card> : previewError ? <Callout tone="danger" action={<Button label={t("common.retry")} onPress={() => setPreviewAttempt(value => value + 1)} />}>{previewError}</Callout> : loader
+            </Card> : previewError ? <View style={{ marginTop: spacing.md }}><LoadErrorCard message={previewError} onRetry={() => setPreviewAttempt(value => value + 1)} /></View> : loader
           ) : <>
           <Text style={styles.subTitle}>{t("registration.duration")}</Text>
           <SegmentedControl<PricingPeriod>

@@ -28,69 +28,27 @@ type AuthContextValue = {
   refresh: () => Promise<string | null>;
   /** Cập nhật thông tin user trong phiên (vd. ảnh đại diện mới) và lưu lại trên máy. */
   updateUser: (patch: Partial<AuthUser>) => Promise<void>;
+  /** Thông báo khi máy này bị đẩy ra vì tài khoản vừa đăng nhập trên thiết bị khác; null nếu không có. */
+  sessionNotice: string | null;
+  /** Người dùng đã xác nhận thông báo bị đẩy ra. */
+  dismissSessionNotice: () => void;
 };
+
+/** Mã lỗi server trả khi tài khoản vừa đăng nhập mobile trên thiết bị khác. */
+export const SESSION_REPLACED = "SESSION_REPLACED";
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<AuthResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null);
   const sessionRef = useRef<AuthResponse | null>(null);
   const refreshing = useRef<Promise<AuthResponse | null> | null>(null);
 
   useEffect(() => {
     sessionRef.current = session;
   }, [session]);
-
-  useEffect(() => {
-    let mounted = true;
-    /**
-     * Mở app như Zalo: có phiên đã lưu thì vào thẳng (access token để trống, request đầu tiên tự làm mới),
-     * đồng thời làm mới phiên ngầm. Chỉ đăng xuất khi server từ chối phiên; mất mạng thì vẫn giữ.
-     */
-    async function restore() {
-      const saved = await SessionStore.load();
-      if (!saved) {
-        if (mounted) setLoading(false);
-        return;
-      }
-      if (saved.user && mounted) {
-        const cached: AuthResponse = {
-          accessToken: "",
-          refreshToken: saved.refreshToken,
-          user: saved.user,
-        };
-        sessionRef.current = cached;
-        setSession(cached);
-        setLoading(false);
-      }
-      try {
-        const refreshed = await AuthService.refresh(saved.refreshToken);
-        if (refreshed.user.role === "STUDENT") {
-          await SessionStore.save(refreshed.refreshToken, refreshed.user);
-          if (mounted) {
-            sessionRef.current = refreshed;
-            setSession(refreshed);
-          }
-        } else {
-          await SessionStore.clear();
-          if (mounted) setSession(null);
-        }
-      } catch (error) {
-        if (SessionStore.isRejected(error)) {
-          await SessionStore.clear();
-          if (mounted) setSession(null);
-        }
-        // Lỗi mạng / server tạm lỗi: giữ phiên đã lưu, lần gọi API sau sẽ làm mới lại.
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }
-    restore();
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   const signIn = useCallback(async (username: string, password: string) => {
     if (MOCK_AUTH) {
@@ -114,6 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error("Ứng dụng này dành cho tài khoản sinh viên.");
     }
     await SessionStore.save(result.refreshToken, result.user);
+    setSessionNotice(null);
     setSession(result);
   }, []);
 
@@ -139,13 +98,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [session]);
 
-  /** Dùng chung một lượt refresh khi nhiều request cùng gặp 401. */
-  const refreshSession = useCallback(async () => {
-    const current = sessionRef.current;
-    if (!current || MOCK_AUTH) return null;
-    refreshing.current ??= AuthService.refresh(current.refreshToken)
-      .then(async (next) => {
-        await SessionStore.save(next.refreshToken, next.user);
+  /**
+   * Dùng chung một lượt refresh cho mọi nơi cần (mở app, nhiều request cùng gặp 401, WebSocket bị từ chối):
+   * hai lượt chạy song song bằng cùng một refresh token thì lượt sau bị server từ chối và văng ra đăng nhập.
+   */
+  const refreshSession = useCallback(async (fallbackToken?: string) => {
+    const token = sessionRef.current?.refreshToken || fallbackToken;
+    if (!token || MOCK_AUTH) return null;
+    refreshing.current ??= SessionStore.exchange(token)
+      .then((next) => {
         sessionRef.current = next;
         setSession(next);
         return next;
@@ -153,6 +114,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .catch(async (error: unknown) => {
         // Chỉ đăng xuất khi server từ chối phiên; mất mạng thì giữ phiên để thử lại sau.
         if (!SessionStore.isRejected(error)) return null;
+        // Bị đăng nhập đè từ máy khác: báo cho người dùng biết vì sao phải đăng nhập lại.
+        if (error instanceof ApiError && error.code === SESSION_REPLACED) setSessionNotice(error.message);
         await SessionStore.clear();
         sessionRef.current = null;
         setSession(null);
@@ -163,6 +126,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
     return refreshing.current;
   }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    /**
+     * Mở app như Zalo: có phiên đã lưu thì vào thẳng (access token để trống, request đầu tiên tự làm mới),
+     * đồng thời làm mới phiên ngầm qua cùng lượt refresh với các request. Chỉ đăng xuất khi server từ chối
+     * phiên; mất mạng thì vẫn giữ.
+     */
+    async function restore() {
+      const saved = await SessionStore.load();
+      if (!saved) {
+        if (mounted) setLoading(false);
+        return;
+      }
+      if (saved.user && mounted) {
+        const cached: AuthResponse = {
+          accessToken: "",
+          refreshToken: saved.refreshToken,
+          user: saved.user,
+        };
+        sessionRef.current = cached;
+        setSession(cached);
+        setLoading(false);
+      }
+      try {
+        const refreshed = await refreshSession(saved.refreshToken);
+        if (refreshed && refreshed.user.role !== "STUDENT") {
+          await SessionStore.clear();
+          sessionRef.current = null;
+          if (mounted) setSession(null);
+        }
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    }
+    restore();
+    return () => {
+      mounted = false;
+    };
+  }, [refreshSession]);
 
   const request = useCallback(
     async <T,>(
@@ -198,6 +201,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!MOCK_AUTH) await SessionStore.save(next.refreshToken, next.user);
   }, []);
 
+  const dismissSessionNotice = useCallback(() => setSessionNotice(null), []);
+
   const value = useMemo(
     () => ({
       user: session?.user ?? null,
@@ -208,8 +213,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       request,
       refresh,
       updateUser,
+      sessionNotice,
+      dismissSessionNotice,
     }),
-    [session, loading, signIn, signOut, request, refresh, updateUser],
+    [session, loading, signIn, signOut, request, refresh, updateUser, sessionNotice, dismissSessionNotice],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <title>%WEB_TITLE%</title>
 
     <!-- PWA: "Thêm vào màn hình chính" mở toàn màn hình, không có thanh trình duyệt. -->
@@ -12,10 +12,9 @@
     <meta name="theme-color" content="#EFEDE7" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="KTX DN" />
-    <!-- "black-translucent": cho phép nền app tràn lên vùng tai thỏ thay vì dải trắng mặc định của iOS.
-         Kết hợp với `html.standalone { position: fixed; inset: 0; }` bên dưới để giữ đúng chiều cao toàn màn hình. -->
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="SDMS" />
+    <!-- "default": iOS tự quản lý khung màn hình chuẩn, không tràn vào vùng safe area nên thanh tab dưới đáy không bị che/cắt. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
@@ -45,7 +44,7 @@
         }
       }
       /* Mở từ icon ở màn hình chính (iOS): khóa trang tại chỗ để bàn phím không đẩy lệch giao diện. Kích thước
-         lấy theo màn hình hiện tại (inset: 0) chứ không đóng băng số đo lúc mở, nên ra vào app vẫn vừa khít. */
+         bám sát 4 cạnh khung hiển thị (inset: 0) để không cao hơn viewport thật (tránh đẩy thanh tab tụt khỏi đáy). */
       html.standalone,
       html.standalone body {
         position: fixed;
@@ -58,6 +57,33 @@
         height: 100%;
       }
     </style>
+    <script>
+      /* Safari iOS 26 bỏ theme-color: thanh trên lấy màu nền của html/body ngay khi trang tải, trước khi app
+         chạy. Tô sẵn màu nền theo giao diện đã lưu (giữ khớp bảng màu trong src/shared/theme.tsx) để vùng
+         giờ/pin không ra trắng. */
+      (function () {
+        var colors = {
+          sunset: ["#F7F3EE", "#16110E"],
+          lavender: ["#F4F4FB", "#10122B"],
+          sage: ["#F5F3EE", "#121610"],
+          forest: ["#EFEDE7", "#0D1713"],
+          lagoon: ["#EEF5F4", "#0B1F22"],
+          fresh: ["#F7F9F5", "#0F1610"],
+        };
+        var prefs = {};
+        try {
+          prefs = JSON.parse(window.localStorage.getItem("sdms.preferences") || "{}") || {};
+        } catch (error) {}
+        var pair = colors[prefs.preset] || colors.forest;
+        var systemDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var dark = prefs.mode === "dark" || (prefs.mode === "system" && systemDark);
+        var color = pair[dark ? 1 : 0];
+        document.documentElement.style.backgroundColor = color;
+        document.addEventListener("DOMContentLoaded", function () {
+          if (!document.body.style.backgroundColor) document.body.style.backgroundColor = color;
+        });
+      })();
+    </script>
     <script>
       /* Chế độ màn hình chính: bàn phím đóng hoặc quay lại app thì đưa trang về vị trí cũ (iOS cuộn trang để lộ
          ô nhập nhưng không tự cuộn lại). */
