@@ -586,6 +586,18 @@ export const en: Dictionary = {
     },
   },
   requestForm: {
+    departure: {
+      title: "You cannot send this request yet",
+      intro: "Please finish the items below first. The form opens once they are done.",
+      handoverTitle: "Hand over the room leader role",
+      handoverHint: "You are the room leader. Propose the handover to a roommate; once they accept, you can send the request.",
+      utilityTitle: "Pay the room's utility bills",
+      utilityHint: "Any member can pay for the whole room.",
+      debtTitle: "Pay your personal debts",
+      debtHint: "You still have the following unpaid items.",
+      pay: "Pay",
+      recheck: "Check again",
+    },
     newRequest: "New request",
     notResidentTitle: "You are not living in the dorm",
     notResidentBody:

@@ -581,6 +581,18 @@ export const vi = {
     },
   },
   requestForm: {
+    departure: {
+      title: "Chưa thể gửi yêu cầu",
+      intro: "Bạn cần hoàn tất các việc dưới đây trước. Xử lý xong, biểu mẫu sẽ tự mở.",
+      handoverTitle: "Bàn giao vai trò trưởng phòng",
+      handoverHint: "Bạn đang là trưởng phòng. Gửi đề nghị cho một bạn cùng phòng; khi bạn ấy chấp nhận, bạn có thể gửi yêu cầu.",
+      utilityTitle: "Thanh toán điện nước của phòng",
+      utilityHint: "Bất kỳ thành viên nào cũng có thể thanh toán cho cả phòng.",
+      debtTitle: "Thanh toán công nợ cá nhân",
+      debtHint: "Bạn còn các khoản chưa thanh toán sau.",
+      pay: "Thanh toán",
+      recheck: "Kiểm tra lại",
+    },
     newRequest: "Tạo yêu cầu mới",
     notResidentTitle: "Bạn chưa ở KTX",
     notResidentBody:

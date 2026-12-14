@@ -1,6 +1,7 @@
 import type { ApiClient } from "../shared/api";
 import type { RequestKind } from "../enums/request.enum";
 import type {
+  DepartureCheck,
   PricePreview,
   RequestPageResponse,
   RequestSummary,
@@ -25,6 +26,11 @@ export class RequestService {
       { body: { page: 0, size: 100, ...(kind ? { kind } : {}) } },
     );
     return page.content;
+  }
+
+  /** Việc còn phải xử lý (bàn giao trưởng phòng, công nợ) trước khi gửi yêu cầu chuyển/trả phòng. */
+  departureCheck(): Promise<DepartureCheck> {
+    return this.request<DepartureCheck>("/student/requests/departure-check");
   }
 
   residency(): Promise<Residency> {

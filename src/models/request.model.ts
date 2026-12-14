@@ -1,3 +1,5 @@
+import type { BillResponse } from "./debt.model";
+import type { RoomUtilityAccount } from "./room-utility.model";
 import type { Attachment } from "../shared/attachments";
 import type { Localized } from "../shared/i18n/types";
 import type { Tone } from "../shared/theme";
@@ -214,6 +216,23 @@ export type RoomCheckoutCreateBody = {
   reason: string;
   studentNote?: string;
   attachmentIds?: string[];
+};
+/** Điều kiện gửi yêu cầu chuyển/trả phòng: bàn giao trưởng phòng và hết công nợ. */
+export type DepartureCheck = {
+  ready: boolean;
+  /** Đang là trưởng phòng và phòng còn người khác. */
+  needsHandover: boolean;
+  account: RoomUtilityAccount | null;
+  utilityBills: {
+    id: string;
+    roomCode: string;
+    periodFrom: string;
+    periodTo: string;
+    dueAt: string;
+    amount: number;
+  }[];
+  /** Hóa đơn cá nhân chưa thanh toán. */
+  bills: BillResponse[];
 };
 export type SupportCreateBody = {
   issueType: SupportIssueType;
