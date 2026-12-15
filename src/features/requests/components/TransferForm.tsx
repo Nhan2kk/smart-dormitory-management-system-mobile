@@ -33,6 +33,7 @@ export function TransferForm({ checkInId }: { checkInId?: string }) {
   const [currentFee, setCurrentFee] = useState<number | null>(null);
   const [residencyError, setResidencyError] = useState<string | null>(null);
   const [buildings, setBuildings] = useState<BuildingDto[] | null>(null);
+  const [buildingsError, setBuildingsError] = useState<string | null>(null);
   const [buildingId, setBuildingId] = useState<string | null>(null);
   const [rooms, setRooms] = useState<Room[] | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
@@ -61,7 +62,7 @@ export function TransferForm({ checkInId }: { checkInId?: string }) {
       })
       .catch((error: unknown) => alive && setResidencyError(errorMessage(error)));
     facilities
-      .buildings()
+      .transferBuildings()
       .then((items) => {
         if (!alive) return;
         setBuildings(items);
@@ -70,18 +71,18 @@ export function TransferForm({ checkInId }: { checkInId?: string }) {
       .catch((error: unknown) => {
         if (!alive) return;
         setBuildings([]);
-        notify(errorMessage(error), "danger");
+        setBuildingsError(errorMessage(error));
       });
     return () => {
       alive = false;
     };
-  }, [api, facilities, notify]);
+  }, [api, facilities]);
 
   useEffect(() => {
     if (!buildingId) return;
     let alive = true;
     facilities
-      .rooms(buildingId)
+      .transferRooms(buildingId)
       .then((items) => alive && setRooms(items.map(mapRoom).filter((room) => room.status === "available" && room.available > 0)))
       .catch((error: unknown) => {
         if (!alive) return;
@@ -132,7 +133,7 @@ export function TransferForm({ checkInId }: { checkInId?: string }) {
       if (error instanceof ApiError && error.status === 409 && buildingId) {
         setBedId(null);
         facilities
-          .rooms(buildingId)
+          .transferRooms(buildingId)
           .then((items) => setRooms(items.map(mapRoom).filter((item) => item.status === "available" && item.available > 0)))
           .catch(() => undefined);
       }
@@ -184,6 +185,8 @@ export function TransferForm({ checkInId }: { checkInId?: string }) {
       <FormSection title={t("requestForm.chooseBuilding")}>
         {!buildings ? (
           <ActivityIndicator color={colors.primary} />
+        ) : buildings.length === 0 ? (
+          <EmptyState art="search" icon="male-female-outline" title={buildingsError ?? t("requestForm.noSuitableBuilding")} />
         ) : (
           <ChipGroup
             value={buildingId ?? ""}
@@ -199,7 +202,7 @@ export function TransferForm({ checkInId }: { checkInId?: string }) {
         )}
       </FormSection>
 
-      <FormSection title={t("requestForm.chooseRoom")}>
+      {buildings?.length !== 0 && <FormSection title={t("requestForm.chooseRoom")}>
         {!rooms ? (
           <ActivityIndicator color={colors.primary} />
         ) : rooms.length === 0 ? (
@@ -233,7 +236,7 @@ export function TransferForm({ checkInId }: { checkInId?: string }) {
             })}
           </View>
         )}
-      </FormSection>
+      </FormSection>}
 
       {room && (
         <FormSection title={t("requestForm.chooseBed")}>

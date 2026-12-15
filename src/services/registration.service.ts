@@ -54,6 +54,26 @@ export class RegistrationService {
     );
   }
 
+  /** Tòa có phòng hợp giới tính của sinh viên để chuyển tới; hồ sơ chưa có giới tính thì BE báo GENDER_MISSING. */
+  transferBuildings(): Promise<BuildingDto[]> {
+    return this.allPages((page) =>
+      this.request<PageResponse<BuildingDto>>(
+        "/student/facilities/buildings/searchRequest",
+        { body: { page, size: 100, status: "active", forTransfer: true } },
+      ),
+    );
+  }
+
+  /** Phòng của tòa thuộc tầng hợp giới tính của sinh viên để chuyển tới. */
+  transferRooms(buildingId: string): Promise<RoomDto[]> {
+    return this.allPages((page) =>
+      this.request<PageResponse<RoomDto>>(
+        "/student/facilities/rooms/searchRequest",
+        { body: { page, size: 100, buildingId, forTransfer: true } },
+      ),
+    );
+  }
+
   /** Đơn mới nhất; null khi chưa có đơn (BE trả 200 body rỗng, bản BE cũ trả 404). */
   async mine(): Promise<Registration | null> {
     try {

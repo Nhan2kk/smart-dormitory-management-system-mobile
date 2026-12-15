@@ -652,7 +652,8 @@ export const en: Dictionary = {
     checkInReasonPlaceholder: "e.g. Many items in the room are broken…",
     errResidency: "We couldn't find your current residency record.",
     errPreview: "Calculating the price difference, please wait.",
-    noRooms: "No rooms are available in this building.",
+    noSuitableBuilding: "There are currently no rooms for your gender to transfer to.",
+    noRooms: "This building has no available rooms for your gender.",
     priceEstimateNote:
       "Estimated amount — it may change until the office approves.",
     myRoom: "My room",
