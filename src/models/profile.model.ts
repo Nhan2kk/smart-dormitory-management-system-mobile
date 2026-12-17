@@ -1,4 +1,5 @@
 import type { Gender } from "../enums/profile.enum";
+import type { ResidencyStatus } from "../enums/residency.enum";
 
 export interface EmergencyContactResponse {
   id: string;
@@ -38,6 +39,8 @@ export interface StudentProfileResponse {
   accountNumber: string | null;
   bankName: string | null;
   bankBranch: string | null;
+  /** Trạng thái lưu trú do BE suy ra, cùng giá trị với danh sách sinh viên của admin. */
+  residencyStatus?: ResidencyStatus | null;
   emergencyContacts: EmergencyContactResponse[];
 }
 

@@ -9,8 +9,9 @@ import { useI18n } from "../../shared/i18n/I18nProvider";
 import { Photos } from "../../shared/images";
 import { makeStyles, radius, spacing, useTheme } from "../../shared/theme";
 import { AppHeader, BottomSheet, Card, CircleButton, EmptyState, Glass, InfoRow, LightStatusBar, PhotoBackground, Screen, SectionHeader, StatusBadge, Touchable, useToast, LoadErrorCard } from "../../shared/ui";
-import { ResidencyRecordType } from "../../enums/residency.enum";
+import { ResidencyRecordType, ResidencyStatus } from "../../enums/residency.enum";
 import type { ResidencyHistory, ResidencyLocation } from "../../models/residency.model";
+import { useProfile } from "../profile/useProfile";
 import { ResidencyOverview } from "./ResidencyOverview";
 import { RoommatesSection } from "./RoommatesSection";
 import { useResidency } from "./useResidency";
@@ -41,6 +42,8 @@ function ResidencyContent({ overview }: { overview: ResidencyOverview }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  // Hồ sơ lưu trú có ngay khi thanh toán, chưa chắc đã nhận phòng: nhãn lấy theo BE để khớp trang admin.
+  const status = useProfile().profile?.residencyStatus;
   const history = overview.history();
   const remaining = overview.remainingDays();
   const location = overview.location;
@@ -65,10 +68,12 @@ function ResidencyContent({ overview }: { overview: ResidencyOverview }) {
                 <Text style={styles.passLabel}>{t("residency.recordCode")}</Text>
                 <Text style={styles.passCode}>{overview.recordCode}</Text>
               </View>
-              <View style={styles.activeChip}>
-                <View style={styles.activeDot} />
-                <Text style={styles.activeText}>{t("residency.inDorm")}</Text>
-              </View>
+              {status && (
+                <View style={styles.activeChip}>
+                  <View style={[styles.activeDot, status !== ResidencyStatus.Resident && styles.waitingDot]} />
+                  <Text style={styles.activeText}>{t(`residency.status.${status}`)}</Text>
+                </View>
+              )}
             </View>
             <View style={styles.location}>
               <Cell label={t("common.building")} value={location.building} />
@@ -175,6 +180,7 @@ const useStyles = makeStyles(({ colors, font }) => ({
   passValue: { color: white, fontSize: 14, fontWeight: "700", marginTop: 2 },
   activeChip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(255,255,255,0.18)", paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill },
   activeDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#5BE49B" },
+  waitingDot: { backgroundColor: "#FFC857" },
   activeText: { color: white, fontSize: 12, fontWeight: "700" },
   location: { flexDirection: "row", backgroundColor: "rgba(255,255,255,0.14)", borderRadius: radius.md, paddingVertical: spacing.md },
   cell: { flex: 1, alignItems: "center", gap: 2 },

@@ -867,7 +867,14 @@ export const vi = {
   residency: {
     title: "Hồ sơ lưu trú",
     recordCode: "Mã hồ sơ",
-    inDorm: "Đang ở KTX",
+    status: {
+      checkout_pending: "Chờ trả phòng",
+      awaiting_check_in: "Chờ nhận phòng",
+      resident: "Đang lưu trú",
+      registering: "Đang đăng ký",
+      checked_out: "Đã trả phòng",
+      not_registered: "Chưa đăng ký KTX",
+    },
     stayPeriod: "Thời hạn lưu trú",
     days: "ngày",
     roomInfo: "Thông tin phòng",

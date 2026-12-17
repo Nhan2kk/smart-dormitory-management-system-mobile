@@ -864,7 +864,14 @@ export const en: Dictionary = {
   residency: {
     title: "Residency record",
     recordCode: "Record ID",
-    inDorm: "In residence",
+    status: {
+      checkout_pending: "Checkout in progress",
+      awaiting_check_in: "Awaiting check-in",
+      resident: "Resident",
+      registering: "Registering",
+      checked_out: "Checked out",
+      not_registered: "Not registered",
+    },
     stayPeriod: "Stay period",
     days: "days",
     roomInfo: "Room information",
